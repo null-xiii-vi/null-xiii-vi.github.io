@@ -57,54 +57,152 @@ body {
     opacity: 1;
 }
 
-.orb {
+.orbit {
     position: fixed;
+    inset: 0;
     z-index: -1;
+    pointer-events: none;
+    -webkit-mask-image: linear-gradient(to bottom, #000 0, #000 calc(50% - 14vh), transparent 50%);
+    mask-image: linear-gradient(to bottom, #000 0, #000 calc(50% - 14vh), transparent 50%);
+}
+
+.clouds {
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    overflow: hidden;
+    pointer-events: none;
+}
+
+.cloud {
+    position: absolute;
+    left: 0;
+    top: var(--top, 20%);
+    width: var(--w, 160px);
+    height: calc(var(--w, 160px) * var(--h, .38));
+    background: rgba(255, 255, 255, .55);
+    border-radius: 999px;
+    filter: blur(7px);
+    opacity: var(--o, .5);
+    animation: cloudmove var(--d, 90s) linear infinite;
+    animation-delay: var(--dl, 0s);
+}
+
+.cloud.rev {
+    animation-name: cloudmove-rev;
+}
+
+.cloud::before,
+.cloud::after {
+    content: "";
+    position: absolute;
+    background: inherit;
+    border-radius: 50%;
+}
+
+.cloud::before {
+    width: var(--pw, 55%);
+    height: var(--ph, 170%);
+    left: var(--pl, 12%);
+    top: var(--pt, -85%);
+}
+
+.cloud::after {
+    width: var(--aw, 40%);
+    height: var(--ah, 130%);
+    right: var(--ar, 14%);
+    top: var(--at, -60%);
+}
+
+@keyframes cloudmove {
+    from {
+        transform: translateX(-30vw)
+    }
+
+    to {
+        transform: translateX(115vw)
+    }
+}
+
+@keyframes cloudmove-rev {
+    from {
+        transform: translateX(115vw)
+    }
+
+    to {
+        transform: translateX(-30vw)
+    }
+}
+
+.orb {
+    position: absolute;
+    left: 0;
+    top: 0;
+    translate: -50% -50%;
     width: 68px;
     height: 68px;
     border-radius: 50%;
-    left: 8%;
-    top: 90px;
     background: #fff0bd;
     box-shadow: 0 0 45px 14px rgba(255, 224, 150, .75);
-    transition: left 4s ease-in-out, top 4s ease-in-out, background-color 4s, box-shadow 4s;
+    transition: background-color 4s, box-shadow 4s;
+    will-change: transform;
 }
 
-[data-phase=afternoon] .orb {
-    left: calc(92% - 68px);
-    top: 40px;
+.orb.moon {
+    width: 56px;
+    height: 56px;
+    background: #f4efdc;
+    box-shadow: 0 0 30px 8px rgba(220, 225, 255, .45);
+}
+
+.orb.sun[data-band=midday] {
     background: #ffd27a;
     box-shadow: 0 0 55px 18px rgba(255, 185, 90, .7);
 }
 
-[data-phase=evening] .orb {
-    left: calc(94% - 68px);
-    top: 42%;
+.orb.sun[data-band=evening] {
     background: #f59a68;
     box-shadow: 0 0 55px 18px rgba(240, 125, 85, .65);
-}
-
-[data-phase=night] .orb {
-    left: 9%;
-    top: 60px;
-    background: #f4efdc;
-    box-shadow: 0 0 30px 8px rgba(220, 225, 255, .45);
 }
 
 .stars {
     position: fixed;
     inset: 0;
     z-index: -2;
-    opacity: 0;
+    opacity: .18;
     transition: opacity 4s;
 }
 
 [data-phase=evening] .stars {
-    opacity: .35;
+    opacity: .5;
 }
 
 [data-phase=night] .stars {
     opacity: 1;
+}
+
+.starsdeep {
+    position: fixed;
+    inset: 0;
+    z-index: -2;
+    opacity: 0;
+    transition: opacity 4s;
+    pointer-events: none;
+}
+
+[data-phase=evening] .starsdeep {
+    opacity: .45;
+}
+
+[data-phase=night] .starsdeep {
+    opacity: 1;
+}
+
+.starsdeep i {
+    position: absolute;
+    border-radius: 50%;
+    background: #fff7df;
+    animation: twinkle 3s ease-in-out infinite;
 }
 
 .stars i {
@@ -136,26 +234,6 @@ main {
     width: 100%;
     max-width: 440px;
     text-align: center;
-}
-
-.phase {
-    position: absolute;
-    z-index: 2;
-    top: 14px;
-    left: 50%;
-    translate: -50% 0;
-    width: 40px;
-    height: 40px;
-    display: grid;
-    place-items: center;
-    font-size: 1.15rem;
-    line-height: 1;
-    color: var(--ink);
-    background: var(--card);
-    border: 1.5px solid #fffaf0;
-    border-radius: 50%;
-    cursor: pointer;
-    box-shadow: 0 6px 16px rgba(70, 35, 30, .16);
 }
 
 header {
@@ -344,8 +422,7 @@ nav {
     transform: scale(.97);
 }
 
-.link:focus-visible,
-.phase:focus-visible {
+.link:focus-visible {
     outline: 3px solid #fff;
     box-shadow: 0 0 0 6px #7a4630;
 }
@@ -378,8 +455,11 @@ footer {
     .orb {
         width: 40px;
         height: 40px;
-        top: 11px !important;
-        box-shadow: 0 0 18px 5px rgba(255, 214, 140, .7) !important;
+    }
+
+    .orb.moon {
+        width: 34px;
+        height: 34px;
     }
 }
 

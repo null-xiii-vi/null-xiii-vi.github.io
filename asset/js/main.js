@@ -1,24 +1,55 @@
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-/* Day cycle. Change SECONDS to make it faster or slower. */
+/* Day cycle. Change SECONDS to make it faster or slower.
+   Phases are anchored to real client time: morning 7am, afternoon 1pm,
+   evening 7pm, night 1am — each lasts 6h = 90° of orbit.
+   The sun's angle = (hour - 7) * 15°, so 7am = 0° (left horizon),
+   1pm = 90° (top), 7pm = 180° (right horizon); moon sits 180° opposite. */
 const SECONDS = 10;
-const phases = ['🌤️', '☀️', '🌇', '🌙'];
-const btn = document.querySelector('.phase');
-let now = 0, timer;
+const PHASES = ['morning', 'afternoon', 'evening', 'night'];
+const sun = document.querySelector('.orb.sun');
+const moon = document.querySelector('.orb.moon');
+const d = new Date();
+const realH = d.getHours() + d.getMinutes() / 60 + d.getSeconds() / 3600;
+let seg = 0, segStart = performance.now(), curPhase = '';
 
-function show(i) {
-    now = i % 4;
-    document.body.dataset.phase = ['morning', 'afternoon', 'evening', 'night'][now];
-    btn.textContent = phases[now];
+function phaseOf(h) {
+    return PHASES[Math.floor((((h - 7) % 24) + 24) % 24 / 6)];
 }
 
+function placeOrbs() {
+    const p = calm ? .5 : Math.min((performance.now() - segStart) / 1000 / SECONDS, 1);
+    const h = realH + seg * 6 + p * 6;
+    const a = (((h - 7) * 15) % 360 + 360) % 360;
+    const r = Math.min(innerWidth, innerHeight) * .44;
+    [sun, moon].forEach((el, i) => {
+        const rad = (a + i * 180) * Math.PI / 180;
+        const x = innerWidth / 2 - r * Math.cos(rad);
+        const y = innerHeight / 2 - r * Math.sin(rad);
+        el.style.transform = `translate(${x}px, ${y}px)`;
+    });
+    const ph = phaseOf(h);
+    sun.dataset.band = ph === 'afternoon' ? 'midday' : ph;
+    if (ph !== curPhase) {
+        curPhase = ph;
+        document.body.dataset.phase = ph;
+    }
+}
+
+function advance() {
+    seg++;
+    segStart = performance.now();
+    placeOrbs();
+}
+
+let timer;
 function run() {
     clearInterval(timer);
-    if (!calm) timer = setInterval(() => show(now + 1), SECONDS * 1000);
+    if (!calm) timer = setInterval(advance, SECONDS * 1000);
 }
 
-btn.addEventListener('click', () => { show(now + 1); run(); });
 run();
+placeOrbs();
 
 const stars = document.querySelector('.stars');
 for (let i = 0; i < 70; i++) {
@@ -26,6 +57,23 @@ for (let i = 0; i < 70; i++) {
     s.style.cssText = `left:${Math.random() * 100}%;top:${Math.random() * 75}%;width:${z}px;height:${z}px;animation-delay:${-Math.random() * 3}s`;
     stars.appendChild(s);
 }
+
+/* Extra faint stars that only appear in the night sky */
+const deep = document.querySelector('.starsdeep');
+for (let i = 0; i < 110; i++) {
+    const s = document.createElement('i'), z = .5 + Math.random() * 1.4;
+    s.style.cssText = `left:${Math.random() * 100}%;top:${Math.random() * 80}%;width:${z}px;height:${z}px;animation-delay:${-Math.random() * 4}s`;
+    deep.appendChild(s);
+}
+
+/* Clouds: random direction + random puff shapes each visit */
+document.querySelectorAll('.cloud').forEach(c => {
+    const r = (a, b) => a + Math.random() * (b - a);
+    if (Math.random() < .5) c.classList.add('rev');
+    c.style.cssText += `;--h:${r(.25, .55)};--pw:${r(45, 70)}%;--ph:${r(130, 200)}%;` +
+        `--pl:${r(5, 20)}%;--pt:-${r(50, 95)}%;--aw:${r(30, 50)}%;--ah:${r(100, 150)}%;` +
+        `--ar:${r(10, 25)}%;--at:-${r(40, 80)}%`;
+});
 
 /* Falling leaves */
 const cv = document.getElementById('leaves'), ctx = cv.getContext('2d');
@@ -53,6 +101,7 @@ function resize() {
     const n = W < 600 ? 45 : 100;
     while (leaves.length < n) leaves.push(leaf(false));
     leaves.length = n;
+    placeOrbs();
     if (calm) draw(0);
 }
 
@@ -81,6 +130,7 @@ let last = performance.now();
 function loop(t) {
     draw(Math.min((t - last) / 1000, .05));
     last = t;
+    placeOrbs();
     requestAnimationFrame(loop);
 }
 if (!calm) requestAnimationFrame(loop);
